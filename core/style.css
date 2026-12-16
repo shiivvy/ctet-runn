@@ -1,0 +1,49 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#f3efe6;color:#1c2633;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px}
+body{padding-bottom:env(safe-area-inset-bottom)}
+#bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top));background:#14324a;color:#fff}
+#back{border:0;background:rgba(255,255,255,.12);color:#fff;font-size:20px;width:38px;height:38px;border-radius:10px;visibility:hidden}
+#ttl{font-weight:700;font-size:18px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sub{font-size:12px;opacity:.75}
+main{max-width:760px;margin:0 auto;padding:14px}
+h2{font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:#6a5a3a;margin:18px 2px 8px}
+.hero{background:#14324a;color:#e8eef4;border-radius:16px;padding:16px 16px 14px;margin-bottom:6px}
+.hero b{color:#ffd27a}
+.hero .big{font-size:22px;font-weight:800;color:#fff;margin-bottom:4px}
+.chap{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #e3dccb;border-radius:14px;padding:12px 14px;margin:9px 0;cursor:pointer}
+.chap .no{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:20px}
+.chap .nm{font-weight:700;font-size:16px}
+.chap .meta{font-size:12.5px;color:#6b6f78;margin-top:2px}
+.bar2{height:5px;background:#eee6d4;border-radius:3px;margin-top:7px;overflow:hidden}.bar2 i{display:block;height:100%;background:#2e7d4f}
+.scene{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e3dccb;border-radius:12px;padding:11px 13px;margin:7px 0;cursor:pointer}
+.scene .k{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:#efe8d8;color:#5c4b25}
+.scene.done .k{background:#2e7d4f;color:#fff}
+.scene .s{font-weight:600}.scene .d{font-size:12.5px;color:#6b6f78}
+.quizbtn{background:#b8452f;color:#fff;border:0;border-radius:12px;padding:14px;font-weight:700;font-size:16px;width:100%;margin-top:12px}
+.stage{background:#fff;border:1px solid #e3dccb;border-radius:14px;overflow:hidden}
+canvas{display:block;width:100%;height:auto;touch-action:none;background:#0f1b2d}
+.ctl{padding:10px 12px 4px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl button{border:1px solid #d7cfbb;background:#faf7f0;border-radius:10px;padding:9px 12px;font-size:14px;font-weight:600;color:#1c2633}
+.ctl button.on{background:#14324a;color:#fff;border-color:#14324a}
+.ctl label{display:flex;flex-direction:column;gap:2px;flex:1 1 100%;font-size:13px;color:#4a4f58}
+.ctl label span b{color:#14324a}
+.ctl input[type=range]{width:100%;accent-color:#b8452f;height:28px}
+.why{padding:6px 14px 4px;line-height:1.5;font-size:15px}
+.why p{margin:6px 0}
+.why b{color:#14324a}
+.key{margin:8px 12px 12px;background:#fff6dc;border:1px solid #f0d58a;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.45}
+.key:before{content:"Remember  ";font-weight:800;color:#8a5a00;letter-spacing:.04em;font-size:12px;text-transform:uppercase}
+.nav{display:flex;gap:10px;margin:12px 0 24px}
+.nav button{flex:1;border:0;border-radius:12px;padding:13px;font-weight:700;font-size:15px;background:#14324a;color:#fff}
+.nav button.ghost{background:#e9e2d2;color:#1c2633}
+.q{background:#fff;border:1px solid #e3dccb;border-radius:14px;padding:14px;margin-top:6px}
+.q .tag{display:inline-block;font-size:11px;font-weight:700;background:#e6f2ea;color:#2e7d4f;border-radius:6px;padding:2px 7px;margin-bottom:6px}
+.q .qt{font-weight:600;line-height:1.45;margin-bottom:10px}
+.opt{display:block;width:100%;text-align:left;border:1.5px solid #e0d8c6;background:#fbf9f4;border-radius:11px;padding:11px 12px;margin:7px 0;font-size:15px;color:#1c2633}
+.opt.ok{border-color:#2e7d4f;background:#e6f4ea}.opt.bad{border-color:#c0392b;background:#fbe9e7}
+.expl{margin-top:8px;font-size:14px;line-height:1.45;color:#38404c;background:#f4f1e8;border-radius:10px;padding:10px}
+.score{font-size:40px;font-weight:800;color:#14324a;text-align:center;margin:20px 0 4px}
+.muted{color:#6b6f78;font-size:13px;text-align:center}
+
+/* course list on the home page */
+a.chap.course { text-decoration: none; color: inherit; }
