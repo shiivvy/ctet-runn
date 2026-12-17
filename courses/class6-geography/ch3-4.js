@@ -6,35 +6,33 @@ const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const rotation = {
   t: 'Rotation: day and night', d: 'One spin in about 24 hours',
   tog: [{ k: 'stop', label: ['What if it stopped?', 'Rotation stopped'], v: 0 }],
-  why: '<p><b>Rotation</b> = the earth spinning on its <b>axis</b>. Only the half facing the sun gets light: that half has <b>day</b>, the other half <b>night</b>. The line between them is the <b>circle of illumination</b>; it does not follow the axis.</p><p>Watch town X ride across: sunrise, day, sunset, night. Press <b>What if it stopped?</b>: one side would bake, the other freeze, and <b>life would not be possible</b>.</p>',
+  why: '<p><b>Rotation</b> = the earth spinning on its <b>axis</b>. Only the half facing the sun gets light: that half has <b>day</b>, the other half <b>night</b>. The line between them is the <b>circle of illumination</b>; it does not follow the axis.</p><p>Watch Assam ride across: night (city lights), sunrise, day, sunset. Press <b>What if it stopped?</b>: one side would bake, the other freeze, and <b>life would not be possible</b>.</p>',
   key: 'One rotation ≈ 24 hours = an <b>earthday</b> (daily motion). The axis makes <b>66½°</b> with the orbital plane. Aryabhata: the earth is round and rotates on its axis.',
   draw(c, s, t, dt) {
-    D.clear(c, '#08101f'); D.stars(c, 8, 50);
-    for (let y = 50; y < 260; y += 26) D.arrow(c, 4, y, 70, y, 'rgba(255,210,122,.5)', 1.2, 6);
-    D.txt(c, 'Sunlight', 6, 34, 10, '#ffd27a');
-    const cx = 225, cy = 150, R = 95, tl = 23.5 * RAD;
-    if (!s.stop) { s.mem.l = (s.mem.l || 0) + dt * TAU / 12; s.mem.f = Math.max(0, (s.mem.f || 0) - dt); } else s.mem.f = Math.min(1, (s.mem.f || 0) + dt * .5);
-    D.circ(c, cx, cy, R, '#2f78b8');
-    c.save(); c.beginPath(); c.arc(cx, cy, R, -Math.PI / 2, Math.PI / 2); c.fillStyle = 'rgba(0,0,25,.6)'; c.fill(); c.restore();
+    D.clear(c, '#08101f'); D.stars(c, 8, 50, t);
+    for (let y = 60; y < 250; y += 26) D.arrow(c, 396, y, 336, y, 'rgba(255,210,122,.55)', 1.2, 6);
+    D.txt(c, 'Sunlight', 394, 44, 10, '#ffd27a', 'right');
+    const cx = 180, cy = 150, R = 108, o = { roll: 23.5, tilt: 12, sun: [1, 0, 0], lights: true, dark: .12 };
+    if (!s.stop) { s.mem.l = (s.mem.l || 0) + dt * 30; s.mem.f = Math.max(0, (s.mem.f || 0) - dt); } else s.mem.f = Math.min(1, (s.mem.f || 0) + dt * .5);
+    o.rot = 150 - (s.mem.l || 0);
+    Globe.draw(c, cx, cy, R, o);
     const f = s.mem.f || 0;
-    if (f > 0) { c.save(); c.beginPath(); c.arc(cx, cy, R, Math.PI / 2, Math.PI * 1.5); c.fillStyle = 'rgba(255,80,30,' + .55 * f + ')'; c.fill(); c.beginPath(); c.arc(cx, cy, R, -Math.PI / 2, Math.PI / 2); c.fillStyle = 'rgba(160,220,255,' + .55 * f + ')'; c.fill(); c.restore();
-      D.label(c, 'always day: too hot', cx - 48, cy + 60, 'rgba(160,40,10,.9)', '#fff', 10); D.label(c, 'always night: frozen', cx + 48, cy - 60, 'rgba(20,70,130,.9)', '#fff', 10); }
-    D.line(c, cx, cy - R - 8, cx, cy + R + 8, 'rgba(255,255,255,.6)', 1, [4, 3]); D.txt(c, 'circle of illumination', cx + 4, cy + R + 14, 9, 'rgba(255,255,255,.7)');
-    const ax = [Math.sin(tl), Math.cos(tl)];
-    D.line(c, cx - ax[0] * (R + 22), cy + ax[1] * (R + 22), cx + ax[0] * (R + 22), cy - ax[1] * (R + 22), '#ffd23a', 2);
-    D.txt(c, 'N', cx + ax[0] * (R + 30), cy - ax[1] * (R + 30), 11, '#ffd23a', 'center', 800);
-    D.line(c, cx - R - 30, cy, cx + R + 30, cy, 'rgba(255,255,255,.25)', 1, [2, 3]); D.txt(c, 'orbital plane', cx + R + 2, cy - 7, 8.5, 'rgba(255,255,255,.55)');
-    c.beginPath(); c.arc(cx, cy, 30, -Math.PI / 2 + tl, 0); c.strokeStyle = '#ffd23a'; c.lineWidth = 1; c.stroke(); D.txt(c, '66½°', cx + 30, cy - 22, 9.5, '#ffd23a');
-    const lat = 35 * RAD, P = lo => { const x = Math.cos(lat) * Math.sin(lo), y = Math.sin(lat), z = Math.cos(lat) * Math.cos(lo); return [x * Math.cos(tl) + y * Math.sin(tl), -x * Math.sin(tl) + y * Math.cos(tl), z]; };
-    c.beginPath(); for (let a = 0; a <= TAU + .01; a += .1) { const p = P(a); const X = cx + R * p[0], Y = cy - R * p[1]; a ? c.lineTo(X, Y) : c.moveTo(X, Y); } c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 1; c.stroke();
-    const lo = s.mem.l || 0, p = P(-lo + Math.PI / 2), X = cx + R * p[0], Y = cy - R * p[1];
-    const day = p[0] < 0, prev = s.mem.day; s.mem.day = day;
-    if (prev !== undefined && prev !== day) s.mem.ev = { txt: day ? 'Sunrise at X' : 'Sunset at X', t };
-    if (p[2] > 0) { D.circ(c, X, Y, 6, day ? '#ffd23a' : '#9fb3ff', '#fff', 1.5); D.txt(c, 'X', X, Y - 12, 11, '#fff', 'center', 800); }
-    D.rect(c, 300, 10, 94, 46, 'rgba(255,255,255,.95)', null, 8);
-    D.txt(c, s.stop ? 'Stopped' : 'Hours passed', 308, 24, 9.5, '#4a4f58'); D.txt(c, s.stop ? 'no more days' : Math.floor(lo / TAU * 24) + ' h', 308, 42, 13, '#14324a', 'left', 800);
-    if (s.mem.ev && t - s.mem.ev.t < 1.8) D.label(c, s.mem.ev.txt, 120, 284, 'rgba(255,210,58,.95)', '#3a2600', 12);
-    else if (!s.stop) D.label(c, day ? 'X has day' : 'X has night', 120, 284, 'rgba(0,0,0,.5)', '#fff', 11);
+    if (f > 0) { c.save(); c.beginPath(); c.arc(cx, cy, R, -Math.PI / 2, Math.PI / 2); c.fillStyle = 'rgba(255,80,30,' + .45 * f + ')'; c.fill(); c.beginPath(); c.arc(cx, cy, R, Math.PI / 2, Math.PI * 1.5); c.fillStyle = 'rgba(150,210,255,' + .45 * f + ')'; c.fill(); c.restore();
+      D.label(c, 'always day: too hot', cx + 52, cy + 64, 'rgba(160,40,10,.9)', '#fff', 10); D.label(c, 'always night: frozen', cx - 52, cy - 64, 'rgba(20,70,130,.9)', '#fff', 10); }
+    D.line(c, cx, cy - R - 8, cx, cy + R + 8, 'rgba(255,255,255,.55)', 1, [4, 3]); D.txt(c, 'circle of illumination', cx + 4, cy + R + 14, 9, 'rgba(255,255,255,.7)');
+    Globe.parallel(c, 0, cx, cy, R, o, 'rgba(255,140,100,.55)', 1);
+    const n = Globe.xy(90, 0, cx, cy, R, o), sP = Globe.xy(-90, 0, cx, cy, R, o), ux = (n[0] - sP[0]) / 2, uy = (n[1] - sP[1]) / 2, L = Math.hypot(ux, uy), ex = ux / L, ey = uy / L;
+    D.line(c, cx + ex * (R + 22), cy + ey * (R + 22), n[0], n[1], '#ffd23a', 2); D.line(c, sP[0], sP[1], cx - ex * (R + 22), cy - ey * (R + 22), '#ffd23a', 2);
+    D.txt(c, 'N', cx + ex * (R + 31), cy + ey * (R + 31), 11, '#ffd23a', 'center', 800);
+    D.arrow(c, 12, 22, 84, 22, '#fff', 1.6, 6); D.txt(c, 'spins west → east', 12, 36, 9.5, '#fff', 'left', 700);
+    const p = Globe.xy(26, 90, cx, cy, R, o), v = p[0] - cx, day = v > 0, prev = s.mem.day;
+    if (p[2]) { s.mem.day = day; if (prev !== undefined && prev !== day) s.mem.ev = { txt: day ? 'Sunrise in Assam' : 'Sunset in Assam', t }; }
+    if (p[2]) { const pu = 6 + 2 * Math.sin(t * 5); D.circ(c, p[0], p[1], pu + 3, 'rgba(255,60,60,.3)'); D.circ(c, p[0], p[1], 4, day ? '#ffd23a' : '#ff6b6b', '#fff', 1.5); D.label(c, 'Assam', p[0], p[1] - 15, 'rgba(255,255,255,.92)', '#b8452f', 10); }
+    D.rect(c, 300, 238, 94, 46, 'rgba(255,255,255,.95)', null, 8);
+    D.txt(c, s.stop ? 'Stopped' : 'Hours passed', 308, 252, 9.5, '#4a4f58'); D.txt(c, s.stop ? 'no more days' : Math.floor((s.mem.l || 0) / 15) + ' h', 308, 270, 13, '#14324a', 'left', 800);
+    D.txt(c, 'Night side: city lights', 10, 236, 9, 'rgba(255,220,150,.75)'); D.txt(c, 'Day side', 394, 226, 9, 'rgba(255,255,255,.7)', 'right');
+    if (s.mem.ev && t - s.mem.ev.t < 1.8) D.label(c, s.mem.ev.txt, 70, 284, 'rgba(255,210,58,.95)', '#3a2600', 11);
+    else if (!s.stop && p[2]) D.label(c, day ? 'Day in Assam' : 'Night in Assam', 70, 284, 'rgba(0,0,0,.55)', '#fff', 11);
   }
 };
 
@@ -42,18 +40,17 @@ const fmtDate = d => { const x = new Date(Date.UTC(2026, 5, 21) + Math.round(d) 
 const KEYD = [[0, 'Summer Solstice', 'Summer', 'Winter', 'Tropic of Cancer'], [94, 'Equinox', 'Autumn', 'Spring', 'Equator'], [184, 'Winter Solstice', 'Winter', 'Summer', 'Tropic of Capricorn'], [273, 'Equinox', 'Spring', 'Autumn', 'Equator']];
 const seasons = {
   t: 'Revolution and the seasons', d: '21 June, 23 Sep, 22 Dec, 21 Mar',
-  ctl: [{ k: 'd', label: 'Date', min: 0, max: 364, v: 0, fmt: fmtDate }],
+  ctl: [{ k: 'd', label: 'Date', min: 0, max: 364.9, v: 0, auto: 22, fmt: fmtDate }],
   why: '<p><b>Revolution</b> = the earth going round the sun in an <b>elliptical orbit</b> in <b>365¼ days</b>. Its axis stays tilted <b>in the same direction</b> all the way round (yellow line).</p><p>So on <b>21 June</b> the north leans towards the sun (sun overhead on the <b>Tropic of Cancer</b>), on <b>22 December</b> the south does (<b>Tropic of Capricorn</b>), and on <b>21 March</b> and <b>23 September</b> neither does: rays fall on the <b>equator</b> and day = night everywhere (<b>equinox</b>). Drag the date to stop anywhere.</p>',
   key: 'Day and night come from <b>rotation</b>; seasons come from <b>revolution + the fixed tilt</b>. Seasons are opposite in the two hemispheres: Christmas is in summer in Australia.',
   draw(c, s, t, dt) {
     D.clear(c, '#0a1426'); D.stars(c, 13, 50);
-    if (s.drag !== 'd' && s.play) { s.d = (s.d + dt * 22) % 365; s.mem.k = (s.mem.k || 0) + dt; if (s.mem.k > .25) { s.mem.k = 0; s.sync(); } }
     const cx = 200, cy = 82, rx = 150, ry = 48, th = Math.PI - TAU * s.d / 365;
     D.ell(c, cx, cy, rx, ry, 'rgba(255,255,255,.25)', 1, [3, 4]);
     const g = c.createRadialGradient(cx, cy, 2, cx, cy, 22); g.addColorStop(0, '#fff7c0'); g.addColorStop(.5, '#ffc23a'); g.addColorStop(1, 'rgba(255,140,0,0)'); D.circ(c, cx, cy, 22, g);
     KEYD.forEach(([d]) => { const a = Math.PI - TAU * d / 365, x = cx + rx * Math.cos(a), y = cy + ry * Math.sin(a); D.circ(c, x, y, 2.5, 'rgba(255,255,255,.5)'); D.txt(c, fmtDate(d), x + (Math.cos(a) > .5 ? -4 : Math.cos(a) < -.5 ? 4 : 0), y + (Math.sin(a) > .5 ? 12 : Math.sin(a) < -.5 ? -11 : -18), 9, 'rgba(255,255,255,.65)', Math.cos(a) > .5 ? 'right' : Math.cos(a) < -.5 ? 'left' : 'center'); });
     const ex = cx + rx * Math.cos(th), ey = cy + ry * Math.sin(th), er = 13, toSun = Math.atan2(cy - ey, cx - ex);
-    D.circ(c, ex, ey, er, '#24527f'); c.save(); c.beginPath(); c.moveTo(ex, ey); c.arc(ex, ey, er, toSun - Math.PI / 2, toSun + Math.PI / 2); c.closePath(); c.fillStyle = '#5fb0ec'; c.fill(); c.restore();
+    Globe.draw(c, ex, ey, er, { rot: t * 90, roll: 20, sun: [Math.cos(toSun), -Math.sin(toSun), .15], dark: .25, glow: false });
     D.line(c, ex - 7, ey + 19, ex + 7, ey - 19, '#ffd23a', 2); D.txt(c, 'N', ex + 10, ey - 23, 9, '#ffd23a', 'center', 800);
     const ol = 23.5 * Math.cos(TAU * s.d / 365), px = 74, py = 228, R = 50, Y = l => py - R * Math.sin(l * RAD);
     D.rect(c, 4, 160, 392, 136, 'rgba(255,255,255,.96)', null, 10);
@@ -80,23 +77,25 @@ const leap = {
   key: 'Leap year = 366 days, every fourth year, February has 29 days.',
   draw(c, s, t) {
     D.clear(c, '#f6f1e4');
-    const ph = (t % 10) / 10, yrs = Math.min(4, Math.floor(ph * 5.2));
+    const p = t % 12, yrs = D.clamp(Math.floor(p / 1.6), 0, 4), fade = p > 11.3 ? (12 - p) / .7 : p < .3 ? p / .3 : 1;
+    c.globalAlpha = fade;
     for (let i = 0; i < 4; i++) {
-      const x = 22 + i * 92, on = i < yrs;
-      D.rect(c, x, 22, 80, 70, on ? '#fff' : '#efe9da', '#d7cfbb', 10);
+      const x = 22 + i * 92, on = i < yrs, pop = on ? D.ease((p - 1.6 * (i + 1)) / .35) : 0;
+      D.rect(c, x, 22, 80, 70, on ? '#fff' : '#efe9da', on ? '#b8452f' : '#d7cfbb', 10, on ? 1.5 : 1);
       D.txt(c, 'Year ' + (i + 1), x + 40, 40, 12, '#14324a', 'center', 800); D.txt(c, '365 days', x + 40, 58, 10, '#4a4f58', 'center');
-      if (on) D.txt(c, '+ 6 hours', x + 40, 76, 11, '#b8452f', 'center', 800);
+      if (on) D.txt(c, '+ 6 hours', x + 40, 76 + (1 - pop) * 8, 11, 'rgba(184,69,47,' + pop + ')', 'center', 800);
     }
     const cx = 200, cy = 175, r = 46;
     D.circ(c, cx, cy, r, '#fff', '#d7cfbb', 1.5);
-    for (let q = 0; q < yrs; q++) { c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, r, -Math.PI / 2 + q * Math.PI / 2, q * Math.PI / 2); c.closePath(); c.fillStyle = ['#f2a07b', '#f6c56b', '#9fd3a8', '#8fc3e8'][q]; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
+    for (let q = 0; q < 4; q++) { const fill = D.ease((p - 1.6 * (q + 1)) / .5); if (fill <= 0) continue; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, r, -Math.PI / 2 + q * Math.PI / 2, -Math.PI / 2 + (q + fill) * Math.PI / 2); c.closePath(); c.fillStyle = ['#f2a07b', '#f6c56b', '#9fd3a8', '#8fc3e8'][q]; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
     D.txt(c, yrs * 6 + ' hours', cx, cy, 14, '#14324a', 'center', 800); D.txt(c, 'saved', cx, cy + 62, 10, '#4a4f58', 'center');
-    if (yrs >= 4) {
+    if (yrs >= 4) { c.globalAlpha = fade * D.ease((p - 6.6) / .6);
       D.arrow(c, cx + 56, cy, cx + 92, cy, '#14324a', 2);
       D.rect(c, 300, 128, 90, 96, '#fff', '#b8452f', 10, 2); D.rect(c, 300, 128, 90, 22, '#b8452f', null, 0);
       D.txt(c, 'FEBRUARY', 345, 139, 10, '#fff', 'center', 800); D.txt(c, '29', 345, 182, 34, '#b8452f', 'center', 800); D.txt(c, 'leap day', 345, 210, 10, '#4a4f58', 'center');
       D.label(c, 'Year 4 = 366 days = leap year', 200, 268, '#14324a', '#fff', 12);
     } else D.label(c, '365¼ days per revolution', 200, 268, 'rgba(0,0,0,.6)', '#fff', 12);
+    c.globalAlpha = 1;
   }
 };
 
@@ -104,7 +103,7 @@ const leap = {
 const towns = [[0, 0, 'Sunderpur'], [-14, -8, 'Dumri'], [12, -11, 'Rampur'], [-9, 12, 'Kalan'], [16, 9, 'Bela'], [3, 15, 'Nagla']];
 const scale = {
   t: 'Scale: small-scale vs large-scale', d: 'Zoom and watch the detail change',
-  ctl: [{ k: 'z', label: 'Zoom', min: 0, max: 100, v: 15, fmt: v => v < 40 ? 'small scale' : v < 70 ? 'medium' : 'large scale' }],
+  ctl: [{ k: 'z', label: 'Zoom', min: 0, max: 100, v: 15, auto: 9, bounce: true, hold: 2.5, fmt: v => v < 40 ? 'small scale' : v < 70 ? 'medium' : 'large scale' }],
   why: '<p>A map shrinks the ground to fit on paper. <b>Scale</b> = ratio between the <b>distance on the ground</b> and the <b>distance on the map</b>.</p><p>Drag the slider. A <b>small-scale</b> map (e.g. 1 cm = 5 km) covers a <b>large area</b> with little detail: villages are dots. A <b>large-scale</b> map (e.g. 1 cm = 50 m) covers a <b>small area</b> with <b>lots of detail</b>: houses, well, school.</p>',
   key: 'Large scale → Little area → Lots of detail. Real distance = map distance × scale. A sketch has no scale; a plan is a small area on a large scale.',
   draw(c, s) {
@@ -150,7 +149,7 @@ const compass = {
     const cx = 92, cy = 150, R = 74;
     D.circ(c, cx, cy, R + 6, '#14324a'); D.circ(c, cx, cy, R, '#fffdf6');
     DIRS.forEach(([n, a], i) => { const r = a * RAD, big = i % 2 === 0; D.line(c, cx + (R - 10) * Math.sin(r), cy - (R - 10) * Math.cos(r), cx + R * Math.sin(r), cy - R * Math.cos(r), '#14324a', big ? 2 : 1); D.txt(c, n, cx + (R - 22) * Math.sin(r), cy - (R - 22) * Math.cos(r), big ? 13 : 10, big ? '#b8452f' : '#4a4f58', 'center', 800); });
-    const wob = Math.exp(-(t % 8) * .7) * Math.sin(t * 9) * 50 * RAD;
+    const tw = t % 8, wob = Math.exp(-tw * .7) * Math.sin(tw * 9) * 50 * RAD;
     c.save(); c.translate(cx, cy); c.rotate(wob); D.poly(c, [[0, -44], [7, 0], [-7, 0]], '#c0392b'); D.poly(c, [[0, 44], [7, 0], [-7, 0]], '#9aa4b5'); c.restore(); D.circ(c, cx, cy, 4, '#14324a');
     D.txt(c, 'needle settles north–south', cx, 284, 9.5, '#4a4f58', 'center');
     D.rect(c, 184, 70, 208, 210, '#eef3e2', '#d7cfbb', 10);
@@ -159,7 +158,7 @@ const compass = {
     const qi = Math.floor(t / 5) % QS.length, [a, b] = QS[qi], ph = (t % 5) / 5;
     D.arrow(c, PLC[b][0], PLC[b][1], PLC[b][0] + (PLC[a][0] - PLC[b][0]) * D.ease(ph * 1.6), PLC[b][1] + (PLC[a][1] - PLC[b][1]) * D.ease(ph * 1.6), '#b8452f', 2.5, 8);
     D.txt(c, 'Where is the ' + a + ' from the ' + b + '?', 288, 26, 11.5, '#14324a', 'center', 800);
-    if (ph > .55) D.label(c, LONG[dirOf(a, b)], 288, 50, '#b8452f', '#fff', 12);
+    if (ph > .55) { c.globalAlpha = D.ease((ph - .55) / .1) * (ph > .94 ? (1 - ph) / .06 : 1); D.label(c, LONG[dirOf(a, b)], 288, 50, '#b8452f', '#fff', 12); c.globalAlpha = 1; }
   }
 };
 
@@ -169,7 +168,7 @@ const symbols = {
   key: 'Real CTET (Jul 2024): the Deccan Plateau on a physical map of India is shown in <b>yellow</b>. Physical (relief) maps = natural features; political = boundaries, cities; thematic = one theme (roads, rainfall, forests).',
   draw(c, s, t) {
     D.clear(c, '#f6f1e4');
-    const ph = Math.min(1, (t % 9) / 5);
+    const ph = D.build(t, 5, 4);
     const prof = x => x < 70 ? 150 : x < 170 ? 138 - (x - 70) * .04 : x < 190 ? 134 - (x - 170) * 2.6 : x < 280 ? 82 : x < 300 ? 82 - (x - 280) * 1.2 : x < 345 ? 58 - Math.sin((x - 300) / 45 * Math.PI) * 50 : 58;
     const col = x => x < 70 ? '#5aa9e6' : x < 180 ? '#7cc47a' : x < 290 ? '#f2d16b' : '#a0683a';
     for (let x = 10; x < 390; x += 2) { if ((x - 10) / 380 > ph) break; D.rect(c, x, prof(x), 2.2, 178 - prof(x), col(x)); }

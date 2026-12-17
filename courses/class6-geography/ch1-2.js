@@ -41,7 +41,7 @@ const solar = {
     if (s.sel !== undefined) { D.rect(c, 10, 262, 380, 30, 'rgba(255,255,255,.95)', null, 8); D.txt(c, PL[s.sel][0] + ': ' + PL[s.sel][6], 20, 277, 11, '#14324a', 'left', 700); }
     else D.txt(c, 'Tap any planet', 200, 284, 11, 'rgba(255,255,255,.6)', 'center');
   },
-  tap(x, y, s) { if (!s.mem.pos) return; let b = -1, bd = 400; s.mem.pos.forEach((p, i) => { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd) { bd = d; b = i; } }); if (bd < 500) s.sel = b; }
+  tap(x, y, s) { if (!s.mem.pos) return; let b = -1, bd = 700; s.mem.pos.forEach((p, i) => { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd) { bd = d; b = i; } }); if (b >= 0) s.sel = b; }
 };
 
 const DIP = [[100, 0], [130, 6], [136, 36], [108, 32], [96, 62], [92, 92], [100, 122]];
@@ -90,10 +90,16 @@ const moon = {
     const f = s.spin ? a + Math.PI : Math.PI;
     D.circ(c, mx + 8 * Math.cos(f), my + 8 * Math.sin(f), 4, '#ff8a3d');
     D.line(c, mx, my, cx, cy, 'rgba(255,138,61,.25)', 1, [2, 3]);
+    // what a person on the earth sees: real moon map, lit by the sun from the left
+    const ix = 352, iy = 236, ir = 30, sun = [-Math.sin(a), 0, Math.cos(a)];
+    D.rect(c, ix - 44, iy - 50, 88, 98, 'rgba(255,255,255,.08)', 'rgba(255,255,255,.25)', 8);
+    D.txt(c, 'Seen from earth', ix, iy - 40, 9, '#cfd8e3', 'center', 700);
+    Globe.draw(c, ix, iy + 2, ir, { map: 'moon', rot: s.spin ? 0 : (a * 180 / Math.PI) % 360, sun, dark: .07 });
+    if (!s.spin) D.txt(c, 'face keeps changing', ix, iy + 40, 8.5, '#ffb0a0', 'center', 700);
     const days = (a / TAU * 27) % 27;
-    D.label(c, 'Day ' + days.toFixed(0) + ' of 27', 340, 24, 'rgba(255,255,255,.9)', '#14324a', 11);
+    D.label(c, 'Day ' + Math.floor(days) + ' of 27', 340, 24, 'rgba(255,255,255,.9)', '#14324a', 11);
     const sees = Math.cos(f - (a + Math.PI)) > .7;
-    D.label(c, sees ? 'Earth sees the orange side' : 'Earth sees a different side!', 210, 284, sees ? 'rgba(46,125,79,.9)' : 'rgba(192,57,43,.9)', '#fff', 11);
+    D.label(c, sees ? 'Earth sees the orange side' : 'Earth sees a different side!', 170, 284, sees ? 'rgba(46,125,79,.9)' : 'rgba(192,57,43,.9)', '#fff', 11);
   }
 };
 
@@ -175,11 +181,11 @@ const grid = {
   key: 'Latitude alone is not enough: Tonga and Mauritius are both on 20° S but far apart. Prime Meridian + 180° divide the earth into Eastern and Western Hemispheres.',
   draw(c, s, t, dt) {
     D.clear(c, '#0b1628'); D.stars(c, 21, 50);
-    s.mem.r = (s.mem.r || 30) + dt * s.sp * 6;
-    const cx = 200, cy = 152, R = 125, rot = s.mem.r % 360 - 180, tilt = 18;
-    const g = c.createRadialGradient(cx - 40, cy - 40, 20, cx, cy, R); g.addColorStop(0, '#5fb4e8'); g.addColorStop(1, '#1d5d92'); D.circ(c, cx, cy, R, g);
-    for (let lon = -180; lon < 180; lon += 15) { const pts = []; for (let la = -90; la <= 90; la += 3) pts.push(proj(la, lon, rot, cx, cy, R, tilt)); curve(c, pts, lon === 0 ? '#ffd23a' : 'rgba(255,255,255,.45)', lon === 0 ? 2.4 : .8); }
-    for (let la = -75; la <= 75; la += 15) { const pts = []; for (let lo = -180; lo <= 180; lo += 3) pts.push(proj(la, lo, rot, cx, cy, R, tilt)); curve(c, pts, la === 0 ? '#ff7a59' : 'rgba(255,255,255,.45)', la === 0 ? 2.4 : .8); }
+    s.mem.r = (s.mem.r === undefined ? 60 : s.mem.r) + dt * s.sp * 6;
+    const cx = 200, cy = 152, R = 125, rot = ((s.mem.r + 180) % 360 + 360) % 360 - 180, tilt = 18;
+    Globe.draw(c, cx, cy, R, { rot, tilt });
+    for (let lon = -180; lon < 180; lon += 15) { const pts = []; for (let la = -90; la <= 90; la += 3) pts.push(proj(la, lon, rot, cx, cy, R, tilt)); curve(c, pts, lon === 0 ? '#ffd23a' : 'rgba(255,255,255,.32)', lon === 0 ? 2.4 : .7); }
+    for (let la = -75; la <= 75; la += 15) { const pts = []; for (let lo = -180; lo <= 180; lo += 3) pts.push(proj(la, lo, rot, cx, cy, R, tilt)); curve(c, pts, la === 0 ? '#ff7a59' : 'rgba(255,255,255,.32)', la === 0 ? 2.4 : .7); }
     if (s.imp) [23.5, -23.5, 66.5, -66.5].forEach(la => { const pts = []; for (let lo = -180; lo <= 180; lo += 3) pts.push(proj(la, lo, rot, cx, cy, R, tilt)); curve(c, pts, '#b6ff8a', 1.6, [4, 3]); });
     const np = proj(90, 0, rot, cx, cy, R, tilt); D.circ(c, np[0], np[1], 3, '#fff'); D.txt(c, 'N Pole', np[0] + 6, np[1] - 6, 9, '#fff');
     const d = proj(26, 90, rot, cx, cy, R, tilt);
