@@ -6,11 +6,34 @@
 <meta name="theme-color" content="#14324a">
 <meta name="description" content="Class 6 NCERT Geography for CTET Paper 2 as animations you can play, pause and drag, with real CTET questions.">
 <title>Class 6 Geography · CTET Run</title>
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../icons/favicon-64.png">
+<link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CTET Run">
+<meta property="og:title" content="Class 6 Geography for CTET, as animations">
+<meta property="og:description" content="All 8 NCERT chapters of The Earth: Our Habitat as animations, with 121 practice questions including real CTET papers.">
+<meta property="og:url" content="https://shiivvy.github.io/ctet-runn/courses/class6-geography/">
+<meta property="og:image" content="https://shiivvy.github.io/ctet-runn/icons/og-card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../../core/style.css">
 </head>
 <body>
 <header id="bar"><button id="back" aria-label="Back">&#8592;</button><div id="ttl">Geo 6</div><div id="sub"></div></header>
 <main id="view"></main>
+<noscript><div class="err" style="margin:14px"><b>Please turn on JavaScript.</b>The animations and questions need it.</div></noscript>
+<script>
+  // If a file fails to load (bad network), show a clear message instead of a blank page.
+  window.addEventListener('error', function (e) {
+    var v = document.getElementById('view');
+    if (v && !v.children.length) v.innerHTML = '<div class="err"><b>Could not load the lessons.</b>Check your internet, then <a href="" onclick="location.reload();return false">try again</a>.</div>';
+  }, true);
+</script>
 <script src="../../core/engine.js"></script>
 <script src="../../core/globe.js"></script>
 <script src="course.js"></script>

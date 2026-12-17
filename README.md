@@ -14,6 +14,10 @@ Plain HTML, CSS and JavaScript, with no build step and no dependencies. It runs 
 
 ```
 index.html            home page: lists every course from courses.js
+404.html              shown by GitHub Pages for a wrong link
+sw.js                 offline copy of the site (generated, see tools/mksw.py)
+manifest.webmanifest  lets phones install the site as an app
+icons/                app icons and the link-preview picture
 courses.js            course registry (one entry per course)
 core/engine.js        shared lesson engine: routing, canvas scenes, sliders/toggles, question bank, saved progress
 core/globe.js         real Earth / Moon spheres drawn from NASA maps (day, city lights, moon)
@@ -30,6 +34,7 @@ tools/
   mkmaps.py           draws the India maps and river paths from Natural Earth data
   mkquiz.py           builds quiz.js from the chapter notes
   mkcoasts.py         cuts coastlines (Panama, Gibraltar) from Natural Earth for coasts.js
+  mksw.py             rebuilds sw.js from sw-template.js: lists every file for offline use
 ```
 
 ## Add a new course
@@ -50,8 +55,13 @@ tools/
    For loops without jumps use `D.swing(t, period, hold)` (0→1→0) or `D.build(t, run, hold)` (grow, rest, fade).
    `Globe.draw(c, x, y, r, { rot, tilt, roll, sun, lights, map: 'moon' })` draws a real Earth or Moon.
 4. Add the course to `courses.js`.
+5. Run `python tools/mksw.py` so the new files work offline.
 
-Pages: `#/c/N` chapter, `#/c/N/s/i` animation, `#/c/N/q/k` question k (direct link), `#/bank` all questions with filters and search.
+**Before every push:** run `python tools/mksw.py`. It changes the offline version, so phones pick up the new files.
+
+Pages: `#/c/N` chapter, `#/c/N/s/i` animation, `#/c/N/q/k` question k (direct link), `#/bank/<all|real|bad|todo>` all questions with filters and search.
+
+Keys: ← → move between animations or questions, Space pauses, 1-4 answers, Esc goes back.
 
 Quiz items look like `{ q, o: [four options], a: correctIndex, e: 'explanation', tag: 'Real CTET Jan 2024' }`.
 

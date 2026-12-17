@@ -46,29 +46,38 @@ const Globe = (() => {
       if (!day.ready) { D.circ(c, cx, cy, R, o.map === 'moon' ? '#9a9a96' : '#2f6fae'); return; }
       let b = bufs[N]; if (!b) { const cv = document.createElement('canvas'); cv.width = cv.height = N; b = bufs[N] = { cv, x: cv.getContext('2d') }; b.img = b.x.createImageData(N, N); }
       const px = b.img.data, sun = o.sun, dk = o.dark === undefined ? .16 : o.dark;
-      const t = (o.tilt || 0) * RAD, ct = Math.cos(t), st = Math.sin(t), r = (o.roll || 0) * RAD, cr = Math.cos(r), sr = Math.sin(r);
-      const rot = (o.rot || 0), W1 = day.w, H1 = day.h, dp = day.px, np = night && night.ready ? night.px : null;
-      let k = 0;
-      for (let j = 0; j < N; j++) {
-        const vy = 1 - (2 * j + 1) / N;
-        for (let i = 0; i < N; i++, k += 4) {
-          const vx = (2 * i + 1) / N - 1, d2 = vx * vx + vy * vy;
-          if (d2 > 1) { px[k + 3] = 0; continue; }
-          const vz = Math.sqrt(1 - d2);
-          // undo roll, then tilt -> world
-          const x1 = vx * cr - vy * sr, y1 = vx * sr + vy * cr;
-          const y0 = y1 * ct + vz * st, z0 = -y1 * st + vz * ct;
-          const lat = Math.asin(Math.max(-1, Math.min(1, y0)));
-          let lon = Math.atan2(x1, z0) / RAD + rot; lon = ((lon + 180) % 360 + 360) % 360;
-          const u = Math.min(W1 - 1, (lon / 360 * W1) | 0), v = Math.min(H1 - 1, ((90 - lat / RAD) / 180 * H1) | 0), q = (v * W1 + u) * 4;
-          let lit = 1;
-          if (sun) { const s = vx * sun[0] + vy * sun[1] + vz * sun[2]; lit = s > .08 ? 1 : s < -.08 ? 0 : (s + .08) / .16; }
-          const shade = .78 + .22 * vz, a = (lit + (1 - lit) * dk) * shade;
-          let R1 = dp[q] * a, G1 = dp[q + 1] * a, B1 = dp[q + 2] * a;
-          if (np && lit < 1) { const m = (1 - lit) * 1.25; R1 += np[q] * m; G1 += np[q + 1] * m * .92; B1 += np[q + 2] * m * .7; }
-          px[k] = R1; px[k + 1] = G1; px[k + 2] = B1;
-          px[k + 3] = d2 > .985 ? 255 * (1 - (d2 - .985) / .015) : 255;
+      const W1 = day.w, H1 = day.h, dp = day.px, np = night && night.ready ? night.px : null;
+      // The sphere geometry only changes with size, tilt and roll, so it is worked out once and reused.
+      // Each frame then only shifts the map sideways (rot) and applies the sunlight: smooth on phones.
+      const gk = (o.tilt || 0) + '/' + (o.roll || 0) + '/' + W1 + 'x' + H1;
+      if (b.gk !== gk) {
+        const t = (o.tilt || 0) * RAD, ct = Math.cos(t), st = Math.sin(t), r = (o.roll || 0) * RAD, cr = Math.cos(r), sr = Math.sin(r);
+        const M = N * N; b.idx = new Int32Array(M); b.bu = new Float32Array(M); b.row = new Int32Array(M); b.vx = new Float32Array(M); b.vy = new Float32Array(M); b.vz = new Float32Array(M); b.al = new Uint8Array(M); b.sh = new Float32Array(M);
+        let n = 0;
+        for (let j = 0; j < N; j++) {
+          const vy = 1 - (2 * j + 1) / N;
+          for (let i = 0; i < N; i++) {
+            const vx = (2 * i + 1) / N - 1, d2 = vx * vx + vy * vy;
+            if (d2 > 1) continue;
+            const vz = Math.sqrt(1 - d2), x1 = vx * cr - vy * sr, y1 = vx * sr + vy * cr, y0 = y1 * ct + vz * st, z0 = -y1 * st + vz * ct;
+            const lat = Math.asin(Math.max(-1, Math.min(1, y0))), lon = ((Math.atan2(x1, z0) / RAD + 180) % 360 + 360) % 360;
+            b.idx[n] = (j * N + i) * 4; b.bu[n] = lon / 360 * W1; b.row[n] = Math.min(H1 - 1, ((90 - lat / RAD) / 180 * H1) | 0) * W1;
+            b.vx[n] = vx; b.vy[n] = vy; b.vz[n] = vz; b.sh[n] = .78 + .22 * vz; b.al[n] = d2 > .985 ? 255 * (1 - (d2 - .985) / .015) : 255; n++;
+          }
         }
+        b.n = n; b.gk = gk; px.fill(0);
+      }
+      const ru = ((((o.rot || 0) % 360) + 360) % 360) / 360 * W1, n = b.n, idx = b.idx, bu = b.bu, row = b.row, sh = b.sh, al = b.al, VX = b.vx, VY = b.vy, VZ = b.vz;
+      const s0 = sun ? sun[0] : 0, s1 = sun ? sun[1] : 0, s2 = sun ? sun[2] : 0;
+      for (let m = 0; m < n; m++) {
+        let u = (bu[m] + ru) | 0; if (u >= W1) u -= W1;
+        const q = (row[m] + u) * 4, k = idx[m];
+        let lit = 1;
+        if (sun) { const sd = VX[m] * s0 + VY[m] * s1 + VZ[m] * s2; lit = sd > .08 ? 1 : sd < -.08 ? 0 : (sd + .08) / .16; }
+        const a = (lit + (1 - lit) * dk) * sh[m];
+        let R1 = dp[q] * a, G1 = dp[q + 1] * a, B1 = dp[q + 2] * a;
+        if (np && lit < 1) { const mm = (1 - lit) * 1.25; R1 += np[q] * mm; G1 += np[q + 1] * mm * .92; B1 += np[q + 2] * mm * .7; }
+        px[k] = R1; px[k + 1] = G1; px[k + 2] = B1; px[k + 3] = al[m];
       }
       b.x.putImageData(b.img, 0, 0);
       c.save(); c.imageSmoothingEnabled = true; c.drawImage(b.cv, cx - R, cy - R, 2 * R, 2 * R); c.restore();

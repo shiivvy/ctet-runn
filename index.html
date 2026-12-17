@@ -6,9 +6,32 @@
 <meta name="theme-color" content="#14324a">
 <meta name="description" content="CTET Paper 2 Social Studies, NCERT chapters as animations you can play and drag, with real CTET questions.">
 <title>CTET Run</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CTET Run">
+<meta property="og:title" content="CTET Run: Social Studies as animations">
+<meta property="og:description" content="NCERT chapters as animations you can play, pause and drag, with real CTET questions and official keys.">
+<meta property="og:url" content="https://shiivvy.github.io/ctet-runn/">
+<meta property="og:image" content="https://shiivvy.github.io/ctet-runn/icons/og-card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="core/style.css">
 </head>
 <body>
+<noscript><div class="err" style="margin:14px"><b>Please turn on JavaScript.</b>The animations and questions need it.</div></noscript>
+<script>
+  // If a file fails to load (bad network), show a clear message instead of a blank page.
+  window.addEventListener('error', function (e) {
+    var v = document.getElementById('list');
+    if (v && !v.children.length) v.innerHTML = '<div class="err"><b>Could not load the course list.</b>Check your internet, then <a href="" onclick="location.reload();return false">try again</a>.</div>';
+  }, true);
+</script>
 <header id="bar"><div id="ttl">CTET Run</div><div id="sub">Paper 2 · Social Studies</div></header>
 <main id="view">
   <div class="hero"><div class="big">See it move. Then it sticks.</div>
@@ -16,6 +39,7 @@
   <h2>Courses</h2>
   <div id="list"></div>
   <p class="muted" style="margin-top:18px">More subjects are added here as they are made.</p>
+  <p class="foot">Free to use. Works offline after your first visit. Progress stays on this device.</p>
 </main>
 <script src="courses.js"></script>
 <script>
@@ -27,6 +51,7 @@
       <div class="meta">${c.chapters} chapters · ${c.animations} animations · ${c.questions} questions</div>
       <div class="bar2"><i style="width:${Math.round(100 * s / c.animations)}%"></i></div></div></a>`;
   }).join('');
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>
 </body>
 </html>

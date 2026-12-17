@@ -60,20 +60,26 @@ const App = {
   start() {
     document.getElementById('back').onclick = () => { if (!App.back() && COURSE.hub) location.href = COURSE.hub; };
     window.addEventListener('hashchange', () => App.route());
-    document.addEventListener('keydown', e => { if (App.onkey && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) App.onkey(e); });
+    document.addEventListener('keydown', e => {
+      if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Escape') { document.getElementById('back').click(); return; }
+      if (App.onkey) App.onkey(e);
+    });
     App.route();
+    App.offline();
   },
   // Android back button calls this; returns true if it handled navigation. Goes one level up.
   back() {
     const p = (location.hash || '#/').slice(2).split('/');
     if (p[0] === 'bank') { location.replace('#/'); return true; }
     if (p[0] !== 'c') return false;
-    if (p[2] === 'q' && App.from === 'bank') { location.replace('#/bank'); return true; }
+    if (p[2] === 'q' && App.from === 'bank') { location.replace('#/bank/' + (App.bankFilter || 'all')); return true; }
     location.replace(p.length > 2 ? '#/c/' + p[1] : '#/');
     return true;
   },
   head(t, sub, color, showBack) {
     document.getElementById('ttl').textContent = t; document.getElementById('sub').textContent = sub || '';
+    document.title = t === COURSE.title ? COURSE.sub + ' · CTET Run' : t + ' · ' + COURSE.sub;
     document.getElementById('bar').style.background = color || '#14324a';
     document.getElementById('back').style.visibility = showBack ? 'visible' : 'hidden';
     document.querySelector('meta[name=theme-color]').content = color || '#14324a';
@@ -84,30 +90,38 @@ const App = {
     const p = (location.hash || '#/').slice(2).split('/');
     const v = document.getElementById('view');
     v.classList.remove('in'); void v.offsetWidth; v.classList.add('in');
-    if (p[0] === 'bank') { App.from = 'bank'; window.scrollTo(0, App.bankY || 0); return App.bank(v, p[1] || 'all'); }
+    if (p[0] === 'bank') { App.from = 'bank'; App.bankFilter = p[1] || 'all'; App.bank(v, App.bankFilter); return App.top(App.bankY || 0); }
     if (p[0] === 'c') {
       const ch = CH.find(x => x.n == p[1]); if (!ch) return App.home(v);
       if (p[2] !== 'q') { App.from = null; }
-      window.scrollTo(0, 0);
+      App.top(0);
       if (p[2] === 's') return App.scene(v, ch, D.clamp(+p[3] || 0, 0, ch.scenes.length - 1));
       if (p[2] === 'quiz') { const first = ch.quiz.findIndex((_, i) => qState(ch, i) === 'todo'); return location.replace('#/c/' + ch.n + '/q/' + ((first < 0 ? 0 : first) + 1)); }
       if (p[2] === 'q') return App.question(v, ch, D.clamp((+p[3] || 1) - 1, 0, ch.quiz.length - 1));
       return App.chapter(v, ch);
     }
-    window.scrollTo(0, 0);
+    App.from = null; App.bankY = 0; App.top(0);
     App.home(v);
+  },
+  top(y) { window.scrollTo({ top: y, left: 0, behavior: 'instant' }); },
+  // Offline copy: a service worker keeps every file after the first visit (web only; the Android app ships the files).
+  offline() {
+    if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+    const me = [...document.scripts].find(s => /core\/engine\.js/.test(s.src)); if (!me) return;
+    const root = me.src.replace(/core\/engine\.js.*$/, '');
+    navigator.serviceWorker.register(root + 'sw.js', { scope: root }).catch(() => {});
   },
   home(v) {
     App.head(COURSE.title, COURSE.sub, COURSE.color, !!COURSE.hub);
     const total = CH.reduce((a, c) => a + c.scenes.length, 0);
     const seen = CH.reduce((a, c) => a + c.scenes.filter((_, i) => Store.isSeen(c.n, i)).length, 0);
     const qs = CH.reduce((a, c) => a + c.quiz.length, 0), done = CH.reduce((a, c) => a + c.quiz.filter((_, i) => qState(c, i) !== 'todo').length, 0);
-    const last = Store.last();
+    const last = Store.last(), wrong = CH.reduce((a, c) => a + c.quiz.filter((_, i) => qState(c, i) === 'bad').length, 0);
     v.innerHTML = `<div class="hero"><div class="big">See it move. Then it sticks.</div>
       ${COURSE.hero(total)}
       <div class="bar2" style="background:rgba(255,255,255,.15)"><i style="width:${Math.round(100 * seen / total)}%;background:#ffd27a"></i></div>
       <div style="font-size:12px;margin-top:5px;opacity:.8">${seen} of ${total} animations watched · ${done} of ${qs} questions tried</div></div>
-      <div class="quick">${last ? `<a class="qbtn" href="${last}">&#9654; Continue where you left off</a>` : ''}<a class="qbtn alt" href="#/bank">Question bank: all ${qs} questions</a></div>
+      <div class="quick">${last ? `<a class="qbtn" href="${last}">&#9654; Continue where you left off</a>` : `<a class="qbtn" href="#/c/${CH[0].n}">&#9654; Start with Chapter ${CH[0].n}</a>`}<a class="qbtn alt" href="#/bank">Question bank: all ${qs} questions</a>${wrong ? `<a class="qbtn alt bad" href="#/bank/bad">Revise my ${wrong} wrong answer${wrong > 1 ? 's' : ''}</a>` : ''}</div>
       <h2>Chapters</h2>` + CH.map(c => {
         const s = c.scenes.filter((_, i) => Store.isSeen(c.n, i)).length, ok = c.quiz.filter((_, i) => qState(c, i) === 'ok').length, tried = c.quiz.filter((_, i) => qState(c, i) !== 'todo').length;
         return `<a class="chap" href="#/c/${c.n}"><div class="no" style="background:${c.color}">${c.n}</div>
@@ -122,7 +136,11 @@ const App = {
     v.innerHTML = `<div class="hero" style="background:${ch.color}">${ch.blurb}</div><h2>Animations</h2>` +
       ch.scenes.map((s, i) => `<a class="scene ${Store.isSeen(ch.n, i) ? 'done' : ''}" href="#/c/${ch.n}/s/${i}"><div class="k">${i + 1}</div><div><div class="s">${s.t}</div><div class="d">${s.d || ''}</div></div></a>`).join('') +
       `<h2>Questions <span class="h2n">${tried ? ok + ' right of ' + tried + ' tried' : ch.quiz.length + ' questions'}</span></h2>` + App.palette(ch, -1) +
-      `<button class="quizbtn" onclick="App.go('#/c/${ch.n}/quiz')">${tried && tried < ch.quiz.length ? 'Continue practice' : tried ? 'Review practice' : 'Start practice'}</button>`;
+      `<button class="quizbtn" onclick="App.go('#/c/${ch.n}/quiz')">${tried && tried < ch.quiz.length ? 'Continue practice' : tried ? 'Review practice' : 'Start practice'}</button>` + App.nextCh(ch);
+  },
+  nextCh(ch) {
+    const k = CH.indexOf(ch), nx = CH[k + 1];
+    return nx ? `<a class="nextch" href="#/c/${nx.n}"><span>Next chapter</span><b>${nx.n}. ${esc(nx.title)}</b></a>` : `<a class="nextch" href="#/"><span>Last chapter done</span><b>Back to all chapters</b></a>`;
   },
   palette(ch, cur) {
     return `<div class="pal">` + ch.quiz.map((q, i) => `<a href="#/c/${ch.n}/q/${i + 1}" class="${qState(ch, i)}${i === cur ? ' cur' : ''}${isReal(q) ? ' real' : ''}" title="${esc(q.tag || '')}">${i + 1}</a>`).join('') +
@@ -133,7 +151,7 @@ const App = {
     Store.seen(ch.n, i); Store.last('#/c/' + ch.n + '/s/' + i);
     App.head(sc.t, 'Ch ' + ch.n + ' · ' + (i + 1) + '/' + ch.scenes.length, ch.color, true);
     v.innerHTML = `<div class="chips">${ch.scenes.map((s, j) => `<a href="#/c/${ch.n}/s/${j}" class="${j === i ? 'cur' : ''}${Store.isSeen(ch.n, j) ? ' seen' : ''}" title="${esc(s.t)}" onclick="event.preventDefault();location.replace(this.getAttribute('href'))">${j + 1}</a>`).join('')}<span>${esc(sc.d || '')}</span></div>
-      <div class="stage"><div class="cvwrap"><canvas id="cv"></canvas></div><div class="ctl" id="ctl"></div>
+      <div class="stage"><div class="cvwrap"><canvas id="cv" role="img" aria-label="${esc(sc.t + '. ' + (sc.d || ''))}"></canvas></div><div class="ctl" id="ctl"></div>
       <div class="why">${sc.why}</div><div class="key">${sc.key}</div></div>
       <div class="nav">${i > 0 ? `<button class="ghost" onclick="location.replace('#/c/${ch.n}/s/${i - 1}')">&#8592; Previous</button>` : `<button class="ghost" onclick="location.replace('#/c/${ch.n}')">Chapter</button>`}
       ${i < ch.scenes.length - 1 ? `<button onclick="location.replace('#/c/${ch.n}/s/${i + 1}')">Next &#8594;</button>` : `<button onclick="App.go('#/c/${ch.n}/quiz')">Practice questions &#8594;</button>`}</div>`;
@@ -146,7 +164,7 @@ const App = {
     const setPlay = p => { st.play = p; pb.innerHTML = p ? '&#10074;&#10074; Pause' : '&#9654; Play'; pb.className = p ? 'on' : ''; if (p) st.manual = {}; };
     pb.onclick = () => setPlay(!st.play); setPlay(true); ctl.appendChild(pb);
     const rb = document.createElement('button'); rb.innerHTML = '&#8634; Restart';
-    rb.onclick = () => { st.t = 0; st.mem = {}; st.manual = {}; (sc.ctl || []).forEach(k => { st[k.k] = k.v; }); sync(true); setPlay(true); }; ctl.appendChild(rb);
+    rb.onclick = () => { st.t = 0; st.mem = {}; st.manual = {}; st.err = 0; (sc.ctl || []).forEach(k => { st[k.k] = k.v; }); sync(true); setPlay(true); }; ctl.appendChild(rb);
     (sc.tog || []).forEach(k => {
       const b = document.createElement('button'); const upd = () => { b.textContent = k.label[st[k.k] ? 1 : 0]; b.className = st[k.k] ? 'on' : ''; };
       b.onclick = () => { st[k.k] = !st[k.k]; upd(); }; upd(); ctl.appendChild(b);
@@ -194,14 +212,19 @@ const App = {
       if (st.play) { st.t += dt; autoMove(dt); }
       sync();
       c.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
-      try { sc.draw(c, st, st.t, st.play ? dt : 0); } catch (err) { c.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); D.clear(c, '#300'); D.txt(c, String(err), 10, 150, 10, '#fff'); console.error(err); cancelAnimationFrame(App.raf); }
+      if (st.err) return;
+      try { c.save(); sc.draw(c, st, st.t, st.play ? dt : 0); c.restore(); }
+      catch (err) {
+        console.error(err); st.err = 1; c.restore(); c.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); c.globalAlpha = 1;
+        D.clear(c, '#14324a'); D.txt(c, 'This animation stopped.', W / 2, H / 2 - 10, 16, '#fff', 'center', 700); D.txt(c, 'Press Restart to play it again.', W / 2, H / 2 + 14, 12, '#cfe0ee', 'center', 500);
+      }
     };
     App.raf = requestAnimationFrame(loop);
   },
   question(v, ch, i) {
     const q = ch.quiz[i], n = ch.quiz.length;
     Store.last('#/c/' + ch.n + '/q/' + (i + 1));
-    App.head('Practice · Ch ' + ch.n, ch.title, ch.color, true);
+    App.head('Ch ' + ch.n + ' · Q ' + (i + 1) + ' of ' + n, ch.title, ch.color, true);
     const ok = ch.quiz.filter((_, j) => qState(ch, j) === 'ok').length, tried = ch.quiz.filter((_, j) => qState(ch, j) !== 'todo').length;
     const render = () => {
       const a = Store.ans(ch.n, i), done = a !== undefined;
@@ -210,8 +233,11 @@ const App = {
         q.o.map((o, j) => `<button class="opt${done && j === q.a ? ' ok' : ''}${done && j === a && a !== q.a ? ' bad' : ''}" data-j="${j}"${done ? ' disabled' : ''}><b>${j + 1}</b>${esc(o)}</button>`).join('') +
         (done ? `<div class="expl">${a === q.a ? '<b>Correct.</b> ' : '<b>Answer: (' + (q.a + 1) + ').</b> '}${q.e || ''}<button class="retry" id="retry">Try this one again</button></div>` : '') + `</div>
         <div class="nav"><button class="ghost" id="prev"${i === 0 ? ' disabled' : ''}>&#8592; Previous</button><button id="next">${i < n - 1 ? 'Next &#8594;' : 'Finish'}</button></div>
-        ${i === n - 1 || tried === n ? App.summary(ch) : ''}`;
-      v.querySelectorAll('.opt').forEach(b => b.onclick = () => { if (Store.ans(ch.n, i) !== undefined) return; Store.ans(ch.n, i, +b.dataset.j); App.question(v, ch, i); });
+        ${i === n - 1 || tried === n ? App.summary(ch) + App.nextCh(ch) : ''}`;
+      v.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+        if (Store.ans(ch.n, i) !== undefined) return; Store.ans(ch.n, i, +b.dataset.j); App.question(v, ch, i);
+        const ex = v.querySelector('.expl'); if (ex) { const r = ex.getBoundingClientRect(); if (r.bottom > innerHeight) ex.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      });
       const rt = document.getElementById('retry'); if (rt) rt.onclick = () => { Store.ans(ch.n, i, null); App.question(v, ch, i); };
       document.getElementById('prev').onclick = () => location.replace('#/c/' + ch.n + '/q/' + i);
       document.getElementById('next').onclick = () => { if (i < n - 1) location.replace('#/c/' + ch.n + '/q/' + (i + 2)); else location.replace(App.from === 'bank' ? '#/bank' : '#/c/' + ch.n); };
@@ -242,7 +268,7 @@ const App = {
       document.getElementById('bl').innerHTML = CH.map(ch => {
         const mine = list.filter(r => r.ch === ch); if (!mine.length) return '';
         return `<h2>Ch ${ch.n} · ${esc(ch.title)} <span class="h2n">${mine.length}</span></h2>` + mine.map(r => `<a class="brow ${r.s}" href="#/c/${ch.n}/q/${r.i + 1}" onclick="App.bankY=window.scrollY"><span class="bn">${r.i + 1}</span><span class="bt">${esc(r.q.q.length > 140 ? r.q.q.slice(0, 137) + '…' : r.q.q)}${isReal(r.q) ? `<i>${esc(r.q.tag)}</i>` : ''}</span></a>`).join('');
-      }).join('') || '<p class="muted">Nothing matches.</p>';
+      }).join('') || `<p class="empty">${term ? 'No question matches “' + esc(term) + '”.' : filter === 'bad' ? 'No wrong answers. Well done.' : filter === 'todo' ? 'You have tried every question.' : 'Nothing here yet.'}</p>`;
     };
     const box = document.getElementById('qs'); box.value = App.bankTerm || ''; box.oninput = () => { App.bankTerm = box.value; draw(box.value); };
     draw(box.value);
