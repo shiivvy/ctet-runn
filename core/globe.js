@@ -42,7 +42,7 @@ const Globe = (() => {
       o = o || {};
       const day = load(o.map === 'moon' ? 'moon.jpg' : 'earth-day.jpg'), night = o.lights ? load('earth-night.jpg') : null;
       const tr = c.getTransform(), scale = Math.hypot(tr.a, tr.b) || 1;
-      const N = Math.max(8, Math.min(520, Math.round(2 * R * scale)));
+      const N = Math.max(8, Math.min(520, Math.round(2 * R * scale * (o.res || 1)))); // res < 1: fewer pixels, for scenes whose tilt keeps changing
       if (!day.ready) { D.circ(c, cx, cy, R, o.map === 'moon' ? '#9a9a96' : '#2f6fae'); return; }
       let b = bufs[N]; if (!b) { const cv = document.createElement('canvas'); cv.width = cv.height = N; b = bufs[N] = { cv, x: cv.getContext('2d') }; b.img = b.x.createImageData(N, N); }
       const px = b.img.data, sun = o.sun, dk = o.dark === undefined ? .16 : o.dark;

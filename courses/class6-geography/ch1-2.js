@@ -166,6 +166,66 @@ const heat = {
   }
 };
 
+// Sun's yearly path between the Tropics: real Earth seen from the side, sun on the left.
+const DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], MNAME = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dateOf = d => { d = ((Math.floor(d) % 365) + 365) % 365; let m = 0; while (d >= DAYS[m]) { d -= DAYS[m]; m++; } return (d + 1) + ' ' + MNAME[m]; };
+const sunpath = {
+  t: 'The sun stays between the Tropics', d: 'Watch it move north and south over a year',
+  ctl: [{ k: 'day', label: 'Date', min: 0, max: 364.99, v: 79, auto: 22, fmt: v => dateOf(v) }],
+  tog: [{ k: 'flat', label: ['What if the axis had no tilt?', 'No tilt: back to real earth'], v: 0 }],
+  why: '<p>The earth\'s axis is <b>tilted 23½°</b> and always points the same way in space. As the earth goes round the sun, first the <b>north end</b> leans towards the sun, then the <b>south end</b>.</p><p>So the place where the mid-day sun is <b>exactly overhead</b> (the bright ray) moves: <b>21 March</b> on the Equator, up to the <b>Tropic of Cancer on 21 June</b>, back to the Equator on <b>23 September</b>, down to the <b>Tropic of Capricorn on 22 December</b>, and back again. It can never go past 23½°, because the tilt is only 23½°. Press the button to see a world with no tilt: the sun would stay over the Equator all year.</p>',
+  key: 'Overhead sun: 21 Jun Tropic of Cancer (23½° N), 22 Dec Tropic of Capricorn (23½° S), 21 Mar and 23 Sep Equator. Beyond the Tropics the mid-day sun is never overhead.',
+  draw(c, s, t) {
+    const R = 76, cx = 150, cy = 150, eps = s.flat ? 0 : 23.44, e = eps * Math.PI / 180;
+    s.mem.e = s.mem.e === undefined ? e : s.mem.e + (e - s.mem.e) * .08; // smooth switch when the toggle changes
+    const E = s.mem.e, ph = (s.day - 171) / 365 * TAU, dec = Math.asin(Math.sin(E) * Math.cos(ph)) * 180 / Math.PI;
+    // axis in view space: leans towards the sun (left) in June, away in December
+    // seen from a little above the orbit (15°) so the Tropics show as rings, not flat lines
+    const bx = -Math.sin(E) * Math.cos(ph), bz = Math.sin(E) * Math.sin(ph), by = Math.sqrt(Math.max(0, 1 - bx * bx - bz * bz)), el = 15 * Math.PI / 180;
+    const ax = bx, ay = by * Math.cos(el) - bz * Math.sin(el), az = by * Math.sin(el) + bz * Math.cos(el);
+    const q = v => Math.round(v * 2) / 2; // half-degree steps keep the globe fast
+    const o = { rot: (t * 25) % 360, tilt: q(Math.asin(az) * 180 / Math.PI), roll: q(Math.atan2(ax, ay) * 180 / Math.PI), sun: [-1, 0, 0], lights: true, res: .7 };
+    D.clear(c, '#050b18'); D.stars(c, 33, 80, t);
+    // sun
+    const g = c.createRadialGradient(-30, cy, 10, -30, cy, 95); g.addColorStop(0, '#fff7d0'); g.addColorStop(.55, '#ffd45a'); g.addColorStop(.75, 'rgba(255,170,40,.55)'); g.addColorStop(1, 'rgba(255,140,30,0)');
+    D.circ(c, -30, cy, 95, g); D.txt(c, 'Sun', 14, 34, 12, '#ffe39a', 'left', 800);
+    // parallel rays; the middle one hits where the sun is overhead
+    for (let k = -3; k <= 3; k++) { if (!k) continue; const y = cy + k * 24, x2 = cx - Math.sqrt(Math.max(0, R * R - (k * 24) ** 2)) - 3; if (Math.abs(k * 24) < R) D.arrow(c, 52, y, x2, y, 'rgba(255,214,102,.35)', 1, 5); }
+    Globe.draw(c, cx, cy, R, o);
+    Globe.parallel(c, 0, cx, cy, R, o, 'rgba(255,255,255,.75)', 1.2);
+    [23.5, -23.5].forEach(l => Globe.parallel(c, l, cx, cy, R, o, '#ff8a65', 1.4, [5, 3]));
+    Globe.parallel(c, dec, cx, cy, R, o, '#ffe14d', 2.4);
+    // axis through the poles
+    const n = Globe.xy(90, 0, cx, cy, R, o), sp = Globe.xy(-90, 0, cx, cy, R, o), dx = (n[0] - sp[0]) / 2, dy = (n[1] - sp[1]) / 2;
+    D.line(c, cx - dx * 1.32, cy - dy * 1.32, cx + dx * 1.32, cy + dy * 1.32, 'rgba(255,255,255,.85)', 1.5, [4, 3]);
+    D.txt(c, 'N', cx + dx * 1.42, cy + dy * 1.42, 12, '#fff', 'center', 800);
+    // overhead ray
+    const pulse = .75 + .25 * Math.sin(t * 4);
+    D.arrow(c, 52, cy, cx - R - 2, cy, 'rgba(255,225,77,' + pulse + ')', 3, 9);
+    D.circ(c, cx - R, cy, 4.5, '#ffe14d', '#7a4a00', 1.5);
+    D.label(c, 'Sun overhead here', 92, cy - 13, 'rgba(255,225,77,.95)', '#3a2600', 10);
+    // labels for the lines, on the right edge of the globe
+    const tag = (l, txt, col) => { let best = null; for (let lo = -180; lo <= 180; lo += 4) { const p = Globe.xy(l, lo, cx, cy, R, o); if (p[2] && (!best || p[0] > best[0])) best = p; } if (best) D.txt(c, txt, best[0] + 5, best[1], 9, col, 'left', 700); };
+    tag(23.5, 'Cancer', '#ffab91'); tag(0, 'Equator', '#fff'); tag(-23.5, 'Capricorn', '#ffab91');
+    // year chart: overhead latitude through the year
+    const X0 = 286, X1 = 392, Y0 = 70, Y1 = 196, yy = l => (Y0 + Y1) / 2 - l / 30 * (Y1 - Y0) / 2, xx = d => X0 + d / 365 * (X1 - X0);
+    D.rect(c, X0 - 8, 20, X1 - X0 + 14, 214, 'rgba(255,255,255,.94)', null, 8);
+    D.txt(c, 'Where the sun is', X0 - 2, 32, 9.5, '#4a4f58', 'left', 700); D.txt(c, 'overhead', X0 - 2, 44, 9.5, '#4a4f58', 'left', 700);
+    D.txt(c, Math.abs(dec).toFixed(1) + '° ' + (Math.abs(dec) < .05 ? '' : dec > 0 ? 'N' : 'S'), X0 - 2, 58, 13, '#b8452f', 'left', 800);
+    D.rect(c, X0, yy(23.5), X1 - X0, yy(-23.5) - yy(23.5), '#fdeee6');
+    D.line(c, X0, yy(23.5), X1, yy(23.5), '#d9603b', 1, [3, 2]); D.line(c, X0, yy(-23.5), X1, yy(-23.5), '#d9603b', 1, [3, 2]); D.line(c, X0, yy(0), X1, yy(0), '#8a8f98', 1);
+    D.txt(c, 'Cancer', X0 + 1, yy(23.5) - 6, 8, '#b8452f', 'left', 700); D.txt(c, 'Equator', X1, yy(0) - 6, 8, '#6b6f78', 'right', 700); D.txt(c, 'Capricorn', X0 + 1, yy(-23.5) + 7, 8, '#b8452f', 'left', 700);
+    c.beginPath(); for (let d = 0; d <= 365; d += 3) { const l = Math.asin(Math.sin(E) * Math.cos((d - 171) / 365 * TAU)) * 180 / Math.PI; d ? c.lineTo(xx(d), yy(l)) : c.moveTo(xx(d), yy(l)); } c.strokeStyle = '#14324a'; c.lineWidth = 1.6; c.stroke();
+    D.circ(c, xx(s.day), yy(dec), 4.5, '#ffd23a', '#7a4a00', 1.5);
+    ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'].forEach((m, i) => D.txt(c, m, xx(i * 30.4 + 15), Y1 + 10, 7.5, '#6b6f78', 'center', 700));
+    // what is happening now
+    const near = (d0, w) => Math.abs(((s.day - d0 + 547.5) % 365) - 182.5) < (w || 8);
+    const msg = s.flat ? 'No tilt: overhead sun stays on the Equator' : near(171) ? '21 June: on the Tropic of Cancer. It turns back.' : near(355) ? '22 Dec: on the Tropic of Capricorn. It turns back.' : near(79) || near(265) ? (near(79) ? '21 March' : '23 Sept') + ': over the Equator. Day = night' : Math.cos(ph - Math.PI / 2) > 0 ? 'Moving south' : 'Moving north';
+    D.rect(c, 10, 262, 380, 28, 'rgba(255,255,255,.94)', null, 8);
+    D.txt(c, dateOf(s.day), 20, 276, 13, '#14324a', 'left', 800); D.txt(c, msg, 80, 276, 11, '#b8452f', 'left', 700);
+  }
+};
+
 const proj = (lat, lon, rot, cx, cy, R, tilt) => {
   const la = lat * Math.PI / 180, lo = (lon - rot) * Math.PI / 180;
   let x = Math.cos(la) * Math.sin(lo), y = Math.sin(la), z = Math.cos(la) * Math.cos(lo);
@@ -253,5 +313,5 @@ const ist = {
 };
 
 CH.push({ n: 1, title: 'The Earth in the Solar System', color: '#1f3b73', blurb: '<b>Stars</b> have their own light; planets, moons and meteors do not. The sun leads a family of 8 planets; the earth is 3rd and the only one with life.', scenes: [solar, pole, moon, meteor], quiz: [] });
-CH.push({ n: 2, title: 'Globe: Latitudes and Longitudes', color: '#2a6f97', blurb: 'The <b>most asked</b> Class 6 chapter (15 real CTET questions). Latitudes give <b>heat zones</b>; longitudes give <b>time</b>.', scenes: [heat, grid, time, ist], quiz: [] });
+CH.push({ n: 2, title: 'Globe: Latitudes and Longitudes', color: '#2a6f97', blurb: 'The <b>most asked</b> Class 6 chapter (15 real CTET questions). Latitudes give <b>heat zones</b>; longitudes give <b>time</b>.', scenes: [heat, sunpath, grid, time, ist], quiz: [] });
 })();

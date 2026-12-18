@@ -8,7 +8,7 @@ Plain HTML, CSS and JavaScript, with no build step and no dependencies. It runs 
 
 | Course | Folder | Chapters | Animations | Questions |
 |---|---|---|---|---|
-| Class 6 Geography (NCERT *The Earth: Our Habitat*) | `courses/class6-geography/` | 8 | 29 | 121 |
+| Class 6 Geography (NCERT *The Earth: Our Habitat*) | `courses/class6-geography/` | 8 | 30 | 121 |
 
 ## Layout
 
