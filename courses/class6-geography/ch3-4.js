@@ -101,6 +101,79 @@ const leap = {
 
 /* ---------- Ch 4 ---------- */
 const towns = [[0, 0, 'Sunderpur'], [-14, -8, 'Dumri'], [12, -11, 'Rampur'], [-9, 12, 'Kalan'], [16, 9, 'Bela'], [3, 15, 'Nagla']];
+/* Ch 4: a real map of home, lower Assam. Town positions from OpenStreetMap; Brahmaputra from Natural Earth.
+   Hala Pakuri is not on OpenStreetMap: village records put it about 3 km from Howly, so its dot is approximate. */
+const AS_RIVER = [[92.076,26.38],[92.063,26.359],[92.069,26.326],[92.057,26.303],[92.022,26.292],[91.997,26.287],[91.971,26.272],[91.934,26.27],[91.912,26.259],[91.898,26.242],[91.878,26.235],[91.846,26.239],[91.77,26.205],[91.692,26.172],[91.665,26.166],[91.607,26.171],[91.542,26.145],[91.498,26.14],[91.391,26.17],[91.36,26.172],[91.316,26.162],[91.275,26.17],[91.25,26.183],[91.198,26.203],[91.136,26.214],[91.12,26.212],[91.062,26.187],[91.03,26.18],[90.964,26.174],[90.933,26.163],[90.903,26.143],[90.869,26.131],[90.84,26.132],[90.814,26.149],[90.794,26.158],[90.752,26.16],[90.706,26.18],[90.682,26.19]];
+const AS_TOWN = [ // name, lat, lon, size: 2 city, 1 town, 0 village; near: shown only when zoomed in
+  ['Guwahati', 26.181, 91.754, 2], ['Barpeta Road', 26.505, 90.967, 1], ['Barpeta', 26.326, 91.008, 1], ['Pathsala', 26.505, 91.178, 1],
+  ['Nalbari', 26.445, 91.44, 1], ['Rangiya', 26.447, 91.607, 1], ['Sorbhog', 26.491, 90.889, 1, 1], ['Howly', 26.425, 90.971, 1, 1], ['Hala Pakuri', 26.45, 90.975, 0, 1]];
+const AS_RAIL = [[26.495, 90.86], [26.494, 90.889], [26.502, 90.965], [26.497, 91.178], [26.447, 91.607], [26.30, 91.69], [26.182, 91.751]];
+const kmBetween = (a, b) => { const R = 6371, r = Math.PI / 180, dl = (b[0] - a[0]) * r, dn = (b[1] - a[1]) * r, x = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+const dir8 = (a, b) => { const ang = Math.atan2((b[1] - a[1]) * Math.cos(a[0] * Math.PI / 180), b[0] - a[0]) * 180 / Math.PI; return ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(((ang + 360) % 360) / 45) % 8]; };
+const homemap = {
+  t: 'A real map of home: Barpeta Road to Guwahati', d: 'Scale, direction and symbols on our own map',
+  ctl: [{ k: 'z', label: 'Zoom', min: 0, max: 100, v: 0, auto: 12, bounce: true, hold: 4, fmt: v => v < 35 ? 'small scale: lower Assam' : v < 70 ? 'zooming in' : 'large scale: around Barpeta Road' }],
+  tog: [{ k: 'key', label: ['Show map key', 'Hide map key'], v: 0 }],
+  why: '<p>This is a real map of lower Assam. Read it with the <b>three components of a map</b>:</p><p><b>Distance:</b> use the <b>scale bar</b>. Barpeta Road to Guwahati is about <b>86 km in a straight line</b>; the road and the railway bend, so the journey is longer. Zoomed in, Barpeta Road to Howly is about 9 km, towards the south. <b>Direction:</b> north is at the top. Guwahati lies to the <b>south-east</b> of Barpeta Road, and the <b>Brahmaputra</b> flows from east to west across the map. <b>Symbols:</b> blue for the river, a black-and-white line for the railway, dots for towns.</p><p>Watch the zoom. Zoomed out, the map is <b>small-scale</b>: a big area, little detail, so even Howly and Hala Pakuri disappear. Zoomed in, it is <b>large-scale</b>: a small area with more detail, so the villages appear.</p>',
+  key: 'Small-scale map = big area, less detail (map of Assam). Large-scale map = small area, more detail (map of Barpeta Road and nearby villages). North is at the top of a map.',
+  draw(c, s, t) {
+    const z = D.ease(s.z / 100), lat0 = 26.4, k = Math.cos(lat0 * Math.PI / 180);
+    const span = Math.exp(D.lerp(Math.log(1.32), Math.log(0.17), z)); // degrees of longitude across the canvas
+    const cLon = D.lerp(91.32, 90.95, z), cLat = D.lerp(26.37, 26.465, z), ppd = W / span;
+    const Q = (la, lo) => [W / 2 + (lo - cLon) * ppd, H / 2 - (la - cLat) * ppd / k];
+    // land, with fields that show only on the large scale
+    D.clear(c, '#eef1dc');
+    if (z > .45) { c.globalAlpha = D.clamp((z - .45) * 2, 0, 1); for (let i = 0; i < 70; i++) { const la = 26.40 + ((i * 37) % 70) / 70 * .14, lo = 90.86 + ((i * 53) % 61) / 61 * .2, p = Q(la, lo), w = 10 + (i % 3) * 5; D.rect(c, p[0], p[1], w * 1.6, w, i % 4 ? '#d7e8b4' : '#e8e3b0', 'rgba(120,150,80,.35)', 2, .6); } c.globalAlpha = 1; }
+    // Brahmaputra
+    c.beginPath(); D.curve(c, AS_RIVER.map(p => Q(p[1], p[0]))); c.strokeStyle = '#7fb8e0'; c.lineWidth = D.lerp(7, 30, z); c.lineJoin = 'round'; c.stroke();
+    c.beginPath(); D.curve(c, AS_RIVER.map(p => Q(p[1], p[0]))); c.strokeStyle = '#4a95cf'; c.lineWidth = D.lerp(2.5, 9, z); c.stroke();
+    const rl = Q(26.2, 91.25); if (rl[0] > 0 && rl[0] < W) D.txt(c, 'Brahmaputra', rl[0], rl[1] + D.lerp(14, 30, z), 10, '#1f5f93', 'center', 800);
+    // railway: black line with white dashes
+    const rail = AS_RAIL.map(p => Q(p[0], p[1]));
+    c.beginPath(); rail.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.strokeStyle = '#2b2b2b'; c.lineWidth = 3.4; c.stroke();
+    c.beginPath(); rail.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.setLineDash([6, 6]); c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.stroke(); c.setLineDash([]);
+    // a train running Barpeta Road -> Guwahati (small scale only)
+    if (z < .5) {
+      const seg = []; let tot = 0; for (let i = 2; i < AS_RAIL.length - 1; i++) { const d = kmBetween(AS_RAIL[i], AS_RAIL[i + 1]); seg.push(d); tot += d; }
+      let u = ((t / 9) % 1) * tot, i = 2; while (i < AS_RAIL.length - 2 && u > seg[i - 2]) { u -= seg[i - 2]; i++; }
+      const a = Q(AS_RAIL[i][0], AS_RAIL[i][1]), b = Q(AS_RAIL[i + 1][0], AS_RAIL[i + 1][1]), f = Math.min(1, u / seg[i - 2]);
+      c.globalAlpha = 1 - z * 2; D.rect(c, D.lerp(a[0], b[0], f) - 7, D.lerp(a[1], b[1], f) - 4, 14, 8, '#c0392b', '#fff', 3, 1.2); c.globalAlpha = 1;
+    }
+    // towns
+    const near = D.clamp((z - .4) * 2.5, 0, 1);
+    AS_TOWN.forEach(([n, la, lo, sz, nearOnly]) => {
+      const a = nearOnly ? near : 1; if (a <= 0) return; const p = Q(la, lo); if (p[0] < -40 || p[0] > W + 40 || p[1] < -20 || p[1] > H + 20) return;
+      c.globalAlpha = a;
+      if (sz === 0) { for (let h = 0; h < 5; h++) { const hx = p[0] - 12 + (h % 3) * 11, hy = p[1] - 6 + Math.floor(h / 3) * 10; D.poly(c, [[hx - 4, hy], [hx, hy - 4], [hx + 4, hy], [hx + 4, hy + 4], [hx - 4, hy + 4]], '#b8452f'); } const pu = 6 + 3 * Math.sin(t * 4); D.circ(c, p[0], p[1], pu + 8, null, 'rgba(184,69,47,.6)', 2); }
+      else D.circ(c, p[0], p[1], sz === 2 ? 6.5 : 4.2, sz === 2 ? '#14324a' : '#fff', '#14324a', 2);
+      D.label(c, n + (n === 'Hala Pakuri' ? ' (approx.)' : ''), p[0], p[1] - (sz === 0 ? 22 : 14), n === 'Hala Pakuri' ? 'rgba(184,69,47,.95)' : 'rgba(255,255,255,.92)', n === 'Hala Pakuri' ? '#fff' : '#14324a', sz === 2 ? 11 : 10);
+      c.globalAlpha = 1;
+    });
+    // measuring tape: Barpeta Road -> Guwahati on the small scale, Barpeta Road -> Howly on the large
+    const from = AS_TOWN[1], to = z < .5 ? AS_TOWN[0] : AS_TOWN[7];
+    const A = Q(from[1], from[2]), B = Q(to[1], to[2]), km = kmBetween([from[1], from[2]], [to[1], to[2]]);
+    const grow = D.build(t, 2, 5.5), ex = D.lerp(A[0], B[0], grow), ey = D.lerp(A[1], B[1], grow), mA = Math.abs(z - .5) > .12 ? 1 : 0;
+    if (mA) { D.line(c, A[0], A[1], ex, ey, '#b8452f', 2.2, [5, 4]); D.circ(c, ex, ey, 3, '#b8452f'); if (grow > .95) D.label(c, Math.round(km) + ' km, ' + dir8([from[1], from[2]], [to[1], to[2]]), (A[0] + B[0]) / 2 + (z < .5 ? 0 : 46), D.lerp(A[1], B[1], z < .5 ? .5 : .28) + (z < .5 ? 16 : 0), '#b8452f', '#fff', 10); }
+    // compass
+    D.circ(c, 30, 34, 20, 'rgba(255,255,255,.92)', '#14324a', 1.2); D.poly(c, [[30, 17], [25, 34], [35, 34]], '#b8452f'); D.poly(c, [[30, 51], [25, 34], [35, 34]], '#14324a');
+    D.txt(c, 'N', 30, 9, 11, '#b8452f', 'center', 800);
+    // scale bar
+    const kmPx = ppd / (111.32 * k); const bar = [50, 20, 10, 5, 2, 1].find(b => b * kmPx <= 96) || 1;
+    D.rect(c, W - 128, 8, 120, 48, 'rgba(255,255,255,.94)', null, 7);
+    D.txt(c, z < .35 ? 'Small-scale map' : z > .7 ? 'Large-scale map' : 'Zooming in...', W - 120, 20, 10.5, '#14324a', 'left', 800);
+    D.rect(c, W - 120, 32, bar * kmPx / 2, 6, '#14324a'); D.rect(c, W - 120 + bar * kmPx / 2, 32, bar * kmPx / 2, 6, '#fff', '#14324a', 0, 1);
+    D.txt(c, '0', W - 120, 46, 8.5, '#4a4f58', 'center', 700); D.txt(c, bar + ' km', W - 120 + bar * kmPx, 46, 8.5, '#4a4f58', 'center', 700);
+    // key
+    if (s.key) {
+      D.rect(c, 8, H - 96, 118, 88, 'rgba(255,255,255,.95)', '#d7cfbb', 7); D.txt(c, 'Key', 16, H - 86, 10, '#14324a', 'left', 800);
+      D.line(c, 16, H - 70, 36, H - 70, '#4a95cf', 5); D.txt(c, 'river', 42, H - 70, 9.5, '#333');
+      D.line(c, 16, H - 54, 36, H - 54, '#2b2b2b', 3.4); D.line(c, 16, H - 54, 36, H - 54, '#fff', 1.4, [4, 4]); D.txt(c, 'railway', 42, H - 54, 9.5, '#333');
+      D.circ(c, 26, H - 38, 4, '#fff', '#14324a', 2); D.txt(c, 'town', 42, H - 38, 9.5, '#333');
+      D.poly(c, [[22, H - 22], [26, H - 26], [30, H - 22], [30, H - 18], [22, H - 18]], '#b8452f'); D.txt(c, 'village houses', 42, H - 21, 9.5, '#333');
+    }
+  }
+};
+
 const scale = {
   t: 'Scale: small-scale vs large-scale', d: 'Zoom and watch the detail change',
   ctl: [{ k: 'z', label: 'Zoom', min: 0, max: 100, v: 15, auto: 9, bounce: true, hold: 2.5, fmt: v => v < 40 ? 'small scale' : v < 70 ? 'medium' : 'large scale' }],
@@ -185,5 +258,5 @@ const symbols = {
 };
 
 CH.push({ n: 3, title: 'Motions of the Earth', color: '#7a4a1c', blurb: '<b>Rotation</b> gives day and night. <b>Revolution</b> with a <b>fixed tilt</b> gives the seasons. Four dates to own: 21 June, 23 September, 22 December, 21 March.', scenes: [rotation, seasons, leap], quiz: [] });
-CH.push({ n: 4, title: 'Maps', color: '#2e7d4f', blurb: 'A map = the earth on <b>flat paper</b>, drawn to a <b>scale</b>. Three components: <b>distance, direction, symbols</b>.', scenes: [scale, compass, symbols], quiz: [] });
+CH.push({ n: 4, title: 'Maps', color: '#2e7d4f', blurb: 'A map = the earth on <b>flat paper</b>, drawn to a <b>scale</b>. Three components: <b>distance, direction, symbols</b>.', scenes: [scale, compass, symbols, homemap], quiz: [] });
 })();

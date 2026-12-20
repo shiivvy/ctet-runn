@@ -4,6 +4,6 @@ const COURSES = [
   {
     id: 'geo6', path: 'courses/class6-geography/', color: '#2a6f97',
     subject: 'Social Studies', title: 'Class 6 Geography', book: 'NCERT: The Earth, Our Habitat',
-    chapters: 8, animations: 30, questions: 121
+    chapters: 8, animations: 31, questions: 121
   }
 ];
