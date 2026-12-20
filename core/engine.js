@@ -71,7 +71,8 @@ const App = {
   // Android back button calls this; returns true if it handled navigation. Goes one level up.
   back() {
     const p = (location.hash || '#/').slice(2).split('/');
-    if (p[0] === 'bank') { location.replace('#/'); return true; }
+    if (p[0] === 'bank' || p[0] === 'tests') { location.replace('#/'); return true; }
+    if (p[0] === 't') { location.replace('#/tests'); return true; }
     if (p[0] !== 'c') return false;
     if (p[2] === 'q' && App.from === 'bank') { location.replace('#/bank/' + (App.bankFilter || 'all')); return true; }
     location.replace(p.length > 2 ? '#/c/' + p[1] : '#/');
@@ -91,6 +92,7 @@ const App = {
     const v = document.getElementById('view');
     v.classList.remove('in'); void v.offsetWidth; v.classList.add('in');
     if (p[0] === 'bank') { App.from = 'bank'; App.bankFilter = p[1] || 'all'; App.bank(v, App.bankFilter); return App.top(App.bankY || 0); }
+    if (App.routes && App.routes[p[0]]) { App.from = null; App.top(0); return App.routes[p[0]](v, p); }
     if (p[0] === 'c') {
       const ch = CH.find(x => x.n == p[1]); if (!ch) return App.home(v);
       if (p[2] !== 'q') { App.from = null; }
@@ -122,6 +124,7 @@ const App = {
       <div class="bar2" style="background:rgba(255,255,255,.15)"><i style="width:${Math.round(100 * seen / total)}%;background:#ffd27a"></i></div>
       <div style="font-size:12px;margin-top:5px;opacity:.8">${seen} of ${total} animations watched · ${done} of ${qs} questions tried</div></div>
       <div class="quick">${last ? `<a class="qbtn" href="${last}">&#9654; Continue where you left off</a>` : `<a class="qbtn" href="#/c/${CH[0].n}">&#9654; Start with Chapter ${CH[0].n}</a>`}<a class="qbtn alt" href="#/bank">Question bank: all ${qs} questions</a>${wrong ? `<a class="qbtn alt bad" href="#/bank/bad">Revise my ${wrong} wrong answer${wrong > 1 ? 's' : ''}</a>` : ''}</div>
+      ${typeof TESTS !== 'undefined' && TESTS.length ? `<h2>Mock tests <span class="h2n">CTET pattern, no timer</span></h2>` + App.testCards() : ''}
       <h2>Chapters</h2>` + CH.map(c => {
         const s = c.scenes.filter((_, i) => Store.isSeen(c.n, i)).length, ok = c.quiz.filter((_, i) => qState(c, i) === 'ok').length, tried = c.quiz.filter((_, i) => qState(c, i) !== 'todo').length;
         return `<a class="chap" href="#/c/${c.n}"><div class="no" style="background:${c.color}">${c.n}</div>
