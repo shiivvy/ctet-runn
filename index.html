@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#14324a">
+<meta name="theme-color" content="#0a3b4e">
 <meta name="description" content="CTET Paper 2 Social Studies, NCERT chapters as animations you can play and drag, with real CTET questions.">
 <title>CTET Run</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -21,7 +21,36 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="core/style.css">
+<style>
+@font-face{font-family:Mukta;font-weight:400;font-display:swap;src:url(fonts/mukta-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Mukta;font-weight:600;font-display:swap;src:url(fonts/mukta-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Mukta;font-weight:700;font-display:swap;src:url(fonts/mukta-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Mukta;font-weight:800;font-display:swap;src:url(fonts/mukta-latin-800-normal.woff2) format("woff2")}
+*{box-sizing:border-box}
+body{margin:0;background:#edf3f5;color:#13262e;font:17px/1.5 Mukta,"Segoe UI",system-ui,sans-serif}
+a{color:#0b5c78}
+header{background:#0a3b4e;color:#d5e6ec;padding:calc(28px + env(safe-area-inset-top)) 20px 36px}
+header>div{max-width:960px;margin:0 auto}main{max-width:1000px;margin:0 auto}
+.name{font-weight:700;color:#fff}
+h1{color:#fff;font-size:clamp(1.9rem,1.4rem + 2.4vw,2.9rem);line-height:1.15;font-weight:800;margin:26px 0 10px;max-width:18em;text-wrap:balance}
+header p{margin:0;max-width:38em}
+.go{display:inline-block;margin-top:20px;background:#ffd24d;color:#13262e;font-weight:700;text-decoration:none;padding:10px 20px;border-radius:7px}
+.go:hover{background:#ffdc73}
+main{padding:28px 20px 60px}
+h2{font-size:1.3rem;margin:26px 0 8px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden}
+th,td{text-align:left;padding:13px 18px;vertical-align:top}
+tr+tr>*{border-top:1px solid #c9d8dd}
+th{font-weight:700;font-size:1.12rem;width:34%}
+td a{font-weight:700;font-size:1.05rem}
+td span{display:block;color:#40565f}
+.err{background:#fbefcf;border-radius:10px;padding:14px 18px}.err b{display:block}
+.old{display:block;background:#fff;border-radius:10px;padding:13px 18px;color:inherit;text-decoration:none}
+.old b{color:#0b5c78;text-decoration:underline}.old span{display:block;color:#40565f}
+.foot{color:#40565f;margin-top:28px}
+:focus-visible{outline:3px solid #ffd24d;outline-offset:2px}
+@media(max-width:560px){th,td{display:block;width:auto}th{padding-bottom:0}td{padding-top:2px}tr+tr>td{border-top:0}}
+</style>
 </head>
 <body>
 <noscript><div class="err" style="margin:14px"><b>Please turn on JavaScript.</b>The animations and questions need it.</div></noscript>
@@ -32,29 +61,26 @@
     if (v && !v.children.length) v.innerHTML = '<div class="err"><b>Could not load the course list.</b>Check your internet, then <a href="" onclick="location.reload();return false">try again</a>.</div>';
   }, true);
 </script>
-<header id="bar"><div id="ttl">CTET Run</div><div id="sub">Paper 2 · Social Studies</div></header>
-<main id="view">
-  <div class="hero"><div class="big">See it move. Then it sticks.</div>
-    NCERT chapters turned into animations you can play, pause and drag, each followed by practice from <b>real CTET papers</b> with the official answer key. Your progress is saved on your device.</div>
-  <h2>New: learn, teach and test</h2>
-  <a class="chap course" href="prep/"><div class="no" style="background:#3346a8">7</div>
-    <div style="flex:1"><div class="meta">CTET Prep · Class 6 Geography</div><div class="nm">Chapters 1 to 7: Solar System, Globe, Motions of the Earth, Maps, Major Domains of the Earth, Major Landforms of the Earth, Our Country: India</div>
-    <div class="meta">Full lessons, home activities, Teach mode, 125 animations, 406 questions, results. More chapters coming.</div></div></a>
-  <h2>Courses</h2>
+<header><div>
+  <div class="name">CTET Run</div>
+  <h1>CTET Paper 2, Social Studies, from the NCERT books</h1>
+  <p>Learn each chapter with animations, teach it with simple activities at home, then practise questions from past CTET papers.</p>
+  <a class="go" href="prep/#/learn/geography/6">Open Class 6 Geography</a>
+</div></header>
+<main>
+  <h2>Subjects</h2>
+  <table>
+    <tr><th scope="row">Geography</th><td><a href="prep/#/learn/geography/6">Class 6, all 8 chapters</a><span>142 animations, 459 questions, 66 of them from past CTET papers</span><span>Class 7 and Class 8 are not added yet</span></td></tr>
+    <tr><th scope="row">History</th><td><span>Not added yet</span></td></tr>
+    <tr><th scope="row">Civics</th><td><span>Not added yet</span></td></tr>
+  </table>
+  <h2>Animations with Mock Test 1</h2>
   <div id="list"></div>
-  <p class="muted" style="margin-top:18px">More subjects are added here as they are made.</p>
-  <p class="foot">Free to use. Works offline after your first visit. Progress stays on this device.</p>
+  <p class="foot">Free to use. Works offline after your first visit. Your progress stays on this device.</p>
 </main>
 <script src="courses.js"></script>
 <script>
-  const seenCount = id => { try { return Object.keys((JSON.parse(localStorage.getItem(id) || '{}').seen) || {}).length; } catch (e) { return 0; } };
-  document.getElementById('list').innerHTML = COURSES.map(c => {
-    const s = Math.min(seenCount(c.id), c.animations);
-    return `<a class="chap course" href="${c.path}"><div class="no" style="background:${c.color}">${c.title.match(/\d+/) ? c.title.match(/\d+/)[0] : c.title[0]}</div>
-      <div style="flex:1"><div class="meta">${c.subject}</div><div class="nm">${c.title}</div><div class="meta">${c.book}</div>
-      <div class="meta">${c.chapters} chapters · ${c.animations} animations · ${c.questions} questions</div>
-      <div class="bar2"><i style="width:${Math.round(100 * s / c.animations)}%"></i></div></div></a>`;
-  }).join('');
+  document.getElementById('list').innerHTML = COURSES.map(c => `<a class="old" href="${c.path}"><b>${c.title}</b><span>${c.chapters} chapters, ${c.animations} animations, ${c.questions} questions</span></a>`).join('');
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>
 </body>
