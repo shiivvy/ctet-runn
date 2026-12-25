@@ -38,18 +38,17 @@ header p{margin:0;max-width:38em}
 .go:hover{background:#ffdc73}
 main{padding:28px 20px 60px}
 h2{font-size:1.3rem;margin:26px 0 8px}
-table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden}
-th,td{text-align:left;padding:13px 18px;vertical-align:top}
-tr+tr>*{border-top:1px solid #c9d8dd}
-th{font-weight:700;font-size:1.12rem;width:34%}
-td a{font-weight:700;font-size:1.05rem}
-td span{display:block;color:#40565f}
+.boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.box{background:#fff;border-radius:10px;overflow:hidden}
+.box h2{margin:0;padding:14px 18px;background:#0b5c78;color:#fff;font-size:1.4rem}
+.box a{display:block;padding:13px 18px;color:inherit;text-decoration:none;border-top:1px solid #c9d8dd}
+.box a:hover{background:#f3f8fa}
+.box b{color:#0b5c78;text-decoration:underline;font-size:1.05rem}.box span{display:block;color:#40565f}
 .err{background:#fbefcf;border-radius:10px;padding:14px 18px}.err b{display:block}
 .old{display:block;background:#fff;border-radius:10px;padding:13px 18px;color:inherit;text-decoration:none}
 .old b{color:#0b5c78;text-decoration:underline}.old span{display:block;color:#40565f}
 .foot{color:#40565f;margin-top:28px}
 :focus-visible{outline:3px solid #ffd24d;outline-offset:2px}
-@media(max-width:560px){th,td{display:block;width:auto}th{padding-bottom:0}td{padding-top:2px}tr+tr>td{border-top:0}}
 </style>
 </head>
 <body>
@@ -65,15 +64,22 @@ td span{display:block;color:#40565f}
   <div class="name">CTET Run</div>
   <h1>CTET Paper 2, Social Studies, from the NCERT books</h1>
   <p>Learn each chapter with animations, teach it with simple activities at home, then practise questions from past CTET papers.</p>
-  <a class="go" href="prep/#/learn/geography/6">Open Class 6 Geography</a>
+  <a class="go" href="prep/">Open the app</a>
 </div></header>
 <main>
-  <h2>Subjects</h2>
-  <table>
-    <tr><th scope="row">Geography</th><td><a href="prep/#/learn/geography/6">Class 6, all 8 chapters</a><span>142 animations, 459 questions, 66 of them from past CTET papers</span><span>Class 7 and Class 8 are not added yet</span></td></tr>
-    <tr><th scope="row">History</th><td><a href="prep/#/learn/history/6">Class 6, all 10 chapters</a><span>215 animations, 588 questions, 45 of them from past CTET papers</span><span>Class 7 and Class 8 are not added yet</span></td></tr>
-    <tr><th scope="row">Polity</th><td><a href="prep/#/learn/civics/6">Class 6, all 9 chapters</a><span>150 animations, 464 questions, 90 of them from past CTET papers</span><span>Class 7 and Class 8 are not added yet</span></td></tr>
-  </table>
+  <div class="boxes">
+    <section class="box"><h2>Class 6</h2>
+      <a href="prep/#/learn/geography/6"><b>Geography, all 8 chapters</b><span>142 animations, 459 questions, 66 of them from past CTET papers</span></a>
+      <a href="prep/#/learn/history/6"><b>History, all 10 chapters</b><span>215 animations, 588 questions, 45 of them from past CTET papers</span></a>
+      <a href="prep/#/learn/civics/6"><b>Polity, all 9 chapters</b><span>150 animations, 464 questions, 90 of them from past CTET papers</span></a>
+    </section>
+    <section class="box"><h2>Class 7</h2>
+      <a href="prep/#/learn/geography/7"><b>Geography, all 10 chapters</b><span>135 animations, 495 questions, 55 of them from past CTET papers</span></a>
+      <a href="prep/#/learn/history/7"><b>History, all 10 chapters</b><span>140 animations, 469 questions, 44 of them from past CTET papers</span></a>
+      <a href="prep/#/learn/civics/7"><b>Polity, all 10 chapters</b><span>105 animations, 402 questions, 58 of them from past CTET papers</span></a>
+    </section>
+  </div>
+  <p class="foot">Class 8 is not added yet.</p>
   <h2>Animations with Mock Test 1</h2>
   <div id="list"></div>
   <p class="foot">Free to use. Works offline after your first visit. Your progress stays on this device.</p>
